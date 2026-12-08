@@ -4,6 +4,14 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $upstreamJsonPath = Join-Path $repoRoot 'openzl-upstream.json'
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("openzl-sync-" + [Guid]::NewGuid().ToString('N'))
 
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+
+function Write-Utf8Lf {
+    param([string]$Path, [string]$Content)
+    $normalized = $Content -replace "`r`n", "`n"
+    [System.IO.File]::WriteAllText($Path, $normalized, $utf8NoBom)
+}
+
 function Invoke-Git {
     param([string[]]$Arguments)
     & git @Arguments
@@ -37,7 +45,8 @@ function Sync-DirectoryExcludingCsproj {
         if (-not (Test-Path $targetDir)) {
             New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
         }
-        Copy-Item -Path $_.FullName -Destination $target -Force
+        $content = [System.IO.File]::ReadAllText($_.FullName)
+        Write-Utf8Lf -Path $target -Content $content
     }
 }
 
@@ -59,7 +68,7 @@ function Sync-PackageVersion {
         "`${1}$upstreamVersion`${3}"
     )
     if ($updated -ne $destContent) {
-        Set-Content -Path $DestCsproj -Value $updated -NoNewline -Encoding utf8
+        Write-Utf8Lf -Path $DestCsproj -Content $updated
         Write-Host "Updated $PackageName version in $(Split-Path -Leaf $DestCsproj) to $upstreamVersion"
     }
 }
@@ -126,18 +135,20 @@ bool supported =
             throw new PlatformNotSupportedException("Bundled OpenZL libraries support Windows x64, Windows ARM64, and glibc Linux x64.");
 "@
         $patched = [regex]::Replace($utilContent, $pattern, $replacement, 1)
-        Set-Content -Path $openZlUtilPath -Value $patched -NoNewline -Encoding utf8
+        Write-Utf8Lf -Path $openZlUtilPath -Content $patched
         Write-Host 'Re-applied Windows ARM64 patch to OpenZlUtil.cs.'
     }
 
-    # 4. Update openzl-upstream.json
-    $upstreamObj = [ordered]@{
-        repository              = $openZlRepo
-        revision                = $openZlRev
-        soennekerRunnerRevision = $runnerSha
-        soennekerUtilRevision   = $utilSha
-    }
-    ($upstreamObj | ConvertTo-Json -Depth 4) + "`n" | Set-Content -Path $upstreamJsonPath -NoNewline -Encoding utf8
+    # 4. Update openzl-upstream.json (deterministic 2-space LF JSON across PS 5.1 and PS 7)
+    $json = @"
+{
+  "repository": "$openZlRepo",
+  "revision": "$openZlRev",
+  "soennekerRunnerRevision": "$runnerSha",
+  "soennekerUtilRevision": "$utilSha"
+}
+"@
+    Write-Utf8Lf -Path $upstreamJsonPath -Content ($json + "`n")
 
     Write-Host "Sync complete:"
     Write-Host "  facebook/openzl:           $openZlRev"

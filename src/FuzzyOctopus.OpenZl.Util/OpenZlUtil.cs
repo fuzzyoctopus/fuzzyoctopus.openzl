@@ -1,4 +1,4 @@
-﻿using Soenneker.OpenZl.Util.Enums;
+using Soenneker.OpenZl.Util.Enums;
 using System;
 using System.Collections.Generic;
 using System.IO;
