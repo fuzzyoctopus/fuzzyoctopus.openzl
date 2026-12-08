@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="TUnit" Version="1.90.4" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\..\src\FuzzyOctopus.OpenZl.Windows\Resources\win-x64\native\**\*" Link="Resources\win-x64\native\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\src\FuzzyOctopus.OpenZl.Windows\Resources\win-x64\native\openzl.dll')" />
+        <None Include="..\..\src\FuzzyOctopus.OpenZl.Windows\Resources\win-arm64\native\**\*" Link="Resources\win-arm64\native\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\src\FuzzyOctopus.OpenZl.Windows\Resources\win-arm64\native\openzl.dll')" />
+        <None Include="..\..\src\FuzzyOctopus.OpenZl.Linux\Resources\linux-x64\native\**\*" Link="Resources\linux-x64\native\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\src\FuzzyOctopus.OpenZl.Linux\Resources\linux-x64\native\libopenzl.so')" />
+    </ItemGroup>
+</Project>

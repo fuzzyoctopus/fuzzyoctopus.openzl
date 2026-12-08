@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="TUnit" Version="1.90.4" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(UsePackedNuGet)' != 'true'">
+        <ProjectReference Include="..\..\src\FuzzyOctopus.OpenZl.Util\FuzzyOctopus.OpenZl.Util.csproj" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(UsePackedNuGet)' == 'true'">
+        <PackageReference Include="FuzzyOctopus.OpenZl.Util" Version="$(TestPackageVersion)" />
+    </ItemGroup>
+</Project>

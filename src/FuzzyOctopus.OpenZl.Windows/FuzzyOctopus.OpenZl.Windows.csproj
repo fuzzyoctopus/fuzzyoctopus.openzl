@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <Description>Bundled native OpenZL shared libraries for Windows (win-x64 and win-arm64).</Description>
+        <AssemblyName>FuzzyOctopus.OpenZl.Windows</AssemblyName>
+        <PackageId>FuzzyOctopus.OpenZl.Windows</PackageId>
+        <PackageTags>openzl windows x64 arm64 compression native binaries csharp dotnet</PackageTags>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <IsPackable>true</IsPackable>
+        <PackageLicenseExpression>MIT AND BSD-3-Clause AND BSD-2-Clause</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+        <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Remove="Resources\**\*" />
+        <None Include="Resources\win-x64\native\**\*" Pack="true" PackagePath="runtimes/win-x64/native/%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('Resources/win-x64/native/openzl.dll')" />
+        <None Include="Resources\win-arm64\native\**\*" Pack="true" PackagePath="runtimes/win-arm64/native/%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('Resources/win-arm64/native/openzl.dll')" />
+    </ItemGroup>
+
+    <Target Name="ValidateNativeAssets" BeforeTargets="GenerateNuspec">
+        <Error Condition="!Exists('Resources/win-x64/native/openzl.dll')" Text="Required OpenZL native library is missing: Resources/win-x64/native/openzl.dll." />
+        <Error Condition="!Exists('Resources/win-x64/native/SOURCE.txt')" Text="Required OpenZL provenance file is missing: Resources/win-x64/native/SOURCE.txt." />
+        <Error Condition="!Exists('Resources/win-x64/native/licenses/OpenZL.txt') Or !Exists('Resources/win-x64/native/licenses/Zstandard.txt') Or !Exists('Resources/win-x64/native/licenses/LZ4.txt')" Text="Required OpenZL win-x64 third-party licenses are missing." />
+
+        <Error Condition="!Exists('Resources/win-arm64/native/openzl.dll')" Text="Required OpenZL native library is missing: Resources/win-arm64/native/openzl.dll." />
+        <Error Condition="!Exists('Resources/win-arm64/native/SOURCE.txt')" Text="Required OpenZL provenance file is missing: Resources/win-arm64/native/SOURCE.txt." />
+        <Error Condition="!Exists('Resources/win-arm64/native/licenses/OpenZL.txt') Or !Exists('Resources/win-arm64/native/licenses/Zstandard.txt') Or !Exists('Resources/win-arm64/native/licenses/LZ4.txt')" Text="Required OpenZL win-arm64 third-party licenses are missing." />
+    </Target>
+</Project>

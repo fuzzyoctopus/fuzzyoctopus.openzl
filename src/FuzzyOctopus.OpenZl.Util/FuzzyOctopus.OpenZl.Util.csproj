@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <Description>Direct P/Invoke bindings for native OpenZL compression (Windows x64, Windows ARM64, and Linux x64), forked from Soenneker.OpenZl.Util.</Description>
+        <AssemblyName>Soenneker.OpenZl.Util</AssemblyName>
+        <PackageId>FuzzyOctopus.OpenZl.Util</PackageId>
+        <PackageTags>openzl util compression native binaries win-arm64 csharp dotnet</PackageTags>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <IsPackable>true</IsPackable>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+        <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Soenneker.Gen.EnumValues" Version="11.0.71" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\FuzzyOctopus.OpenZl.Linux\FuzzyOctopus.OpenZl.Linux.csproj" PrivateAssets="analyzers;build" />
+        <ProjectReference Include="..\FuzzyOctopus.OpenZl.Windows\FuzzyOctopus.OpenZl.Windows.csproj" PrivateAssets="analyzers;build" />
+    </ItemGroup>
+</Project>

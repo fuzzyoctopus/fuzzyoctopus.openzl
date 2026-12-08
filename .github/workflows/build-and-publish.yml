@@ -1,0 +1,195 @@
+name: build-and-publish
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: 'true'
+  DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+
+jobs:
+  build-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            msvc_arch: amd64
+          - os: windows-11-arm
+            rid: win-arm64
+            msvc_arch: arm64
+          - os: ubuntu-latest
+            rid: linux-x64
+            msvc_arch: ''
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure MSVC SDK and clang-cl
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./.github/scripts/configure-msvc.ps1 -Arch ${{ matrix.msvc_arch }}
+
+      - name: Build native OpenZL library
+        shell: pwsh
+        run: ./.github/scripts/build-native.ps1 -Rid ${{ matrix.rid }} -OutputDir "${{ github.workspace }}/stage" -WorkDir "${{ runner.temp }}/openzl"
+
+      - name: Upload native artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openzl-${{ matrix.rid }}
+          path: stage/
+          retention-days: 7
+
+  pack:
+    needs: build-native
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download win-x64 native artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: openzl-win-x64
+          path: src/FuzzyOctopus.OpenZl.Windows/Resources/win-x64/native
+
+      - name: Download win-arm64 native artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: openzl-win-arm64
+          path: src/FuzzyOctopus.OpenZl.Windows/Resources/win-arm64/native
+
+      - name: Download linux-x64 native artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: openzl-linux-x64
+          path: src/FuzzyOctopus.OpenZl.Linux/Resources/linux-x64/native
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.100
+
+      - name: Compute package version
+        id: version
+        shell: bash
+        run: |
+          VER="11.0.${GITHUB_RUN_NUMBER}"
+          echo "value=$VER" >> "$GITHUB_OUTPUT"
+          echo "BUILD_VERSION=$VER" >> "$GITHUB_ENV"
+
+      - name: Verify native assets provenance and binary headers
+        run: dotnet test --project test/FuzzyOctopus.OpenZl.NativeAssets.Tests/FuzzyOctopus.OpenZl.NativeAssets.Tests.csproj -c Release
+
+      - name: Pack NuGet packages
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          dotnet pack src/FuzzyOctopus.OpenZl.Windows/FuzzyOctopus.OpenZl.Windows.csproj -c Release -o artifacts -p:BUILD_VERSION=$BUILD_VERSION
+          dotnet pack src/FuzzyOctopus.OpenZl.Linux/FuzzyOctopus.OpenZl.Linux.csproj -c Release -o artifacts -p:BUILD_VERSION=$BUILD_VERSION
+          dotnet pack src/FuzzyOctopus.OpenZl.Util/FuzzyOctopus.OpenZl.Util.csproj -c Release -o artifacts -p:BUILD_VERSION=$BUILD_VERSION
+
+      - name: Upload NuGet packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nupkgs
+          path: artifacts/
+          retention-days: 14
+
+  test-packages:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: windows-11-arm
+            rid: win-arm64
+          - os: ubuntu-latest
+            rid: linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download packed NuGet packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nupkgs
+          path: local-feed
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.100
+
+      - name: Configure local NuGet feed for package test
+        shell: pwsh
+        run: |
+          $feedPath = (Resolve-Path 'local-feed').Path
+          @"
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="local-feed" value="$feedPath" />
+              <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+            </packageSources>
+          </configuration>
+          "@ | Set-Content -Path test/FuzzyOctopus.OpenZl.Util.Tests/nuget.config -Encoding utf8
+
+      - name: Run OpenZl.Util tests against packed NuGet packages (${{ matrix.rid }})
+        run: dotnet test --project test/FuzzyOctopus.OpenZl.Util.Tests/FuzzyOctopus.OpenZl.Util.Tests.csproj -c Release -p:UsePackedNuGet=true -p:TestPackageVersion=${{ needs.pack.outputs.version }}
+
+  publish:
+    needs: [pack, test-packages]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download NuGet packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nupkgs
+          path: artifacts
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.100
+
+      - name: Publish to GitHub Packages
+        shell: bash
+        run: |
+          dotnet nuget push "artifacts/*.nupkg" \
+            --source "https://nuget.pkg.github.com/fuzzyoctopus/index.json" \
+            --api-key "${{ secrets.GITHUB_TOKEN }}" \
+            --skip-duplicate
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="v${{ needs.pack.outputs.version }}"
+          gh release create "$TAG" artifacts/*.nupkg artifacts/*.snupkg \
+            --title "$TAG" \
+            --generate-notes

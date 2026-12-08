@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FuzzyOctopus.OpenZl.Linux/FuzzyOctopus.OpenZl.Linux.csproj" />
+    <Project Path="src/FuzzyOctopus.OpenZl.Util/FuzzyOctopus.OpenZl.Util.csproj" />
+    <Project Path="src/FuzzyOctopus.OpenZl.Windows/FuzzyOctopus.OpenZl.Windows.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/FuzzyOctopus.OpenZl.NativeAssets.Tests/FuzzyOctopus.OpenZl.NativeAssets.Tests.csproj" />
+    <Project Path="test/FuzzyOctopus.OpenZl.Util.Tests/FuzzyOctopus.OpenZl.Util.Tests.csproj" />
+  </Folder>
+</Solution>
