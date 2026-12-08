@@ -1,0 +1,63 @@
+name: sync-upstream
+
+on:
+  schedule:
+    # Runs daily at 18:00 UTC (1 hour after soenneker.openzl.runner's 17:00 UTC daily job)
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
+
+      - name: Sync from upstream soenneker repositories
+        shell: pwsh
+        run: ./.github/scripts/sync-upstream.ps1
+
+      - name: Check for changes
+        id: diff
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup .NET
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.100
+
+      - name: Verify managed solution builds
+        if: steps.diff.outputs.changed == 'true'
+        run: dotnet build FuzzyOctopus.OpenZl.slnx -c Release
+
+      - name: Create or update Pull Request
+        if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
+          branch: sync/upstream
+          delete-branch: true
+          commit-message: 'chore: sync upstream soenneker OpenZL changes'
+          title: 'chore: sync upstream soenneker OpenZL changes'
+          body: |
+            Automated sync from:
+            - `soenneker/soenneker.openzl.runner` (`Constants.cs` -> `openzl-upstream.json`)
+            - `soenneker/soenneker.openzl.util` (C# sources, tests, and package versions, with Windows ARM64 patch re-applied to `OpenZlUtil.cs`)
+
+            Review the diff and merge to build & publish updated NuGet packages.

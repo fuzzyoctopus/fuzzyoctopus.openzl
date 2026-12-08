@@ -30,6 +30,14 @@ Then replace `Soenneker.OpenZl.Util` with `FuzzyOctopus.OpenZl.Util` in your `.c
 
 No C# code changes are required—the `Soenneker.OpenZl.Util` namespace and types are preserved.
 
-## Updating Upstream OpenZL
+## Updating from Upstream
 
-Edit `openzl-upstream.json` to bump the pinned `facebook/openzl` commit SHA and push to `main` (or trigger the workflow manually via `workflow_dispatch`).
+The [sync-upstream](.github/workflows/sync-upstream.yml) workflow runs daily at 18:00 UTC (and can be triggered manually via `workflow_dispatch`). It checks:
+- `soenneker/soenneker.openzl.runner` for updated `facebook/openzl` commit SHAs
+- `soenneker/soenneker.openzl.util` for C# wrapper/test updates (automatically re-applying the Windows ARM64 patch to `OpenZlUtil.cs`)
+
+When upstream changes are detected, it opens a Pull Request on `sync/upstream`. You can also run the same sync locally at any time:
+
+```pwsh
+./.github/scripts/sync-upstream.ps1
+```
