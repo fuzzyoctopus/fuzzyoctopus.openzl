@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/facebook/openzl.git",
   "revision": "3cb9dd595836f12a6f8392c8383914ff1ecc45ee",
-  "soennekerRunnerRevision": "f487ff7f3c9949da1d03c1a8ed0c3f393f1a40ee",
-  "soennekerUtilRevision": "163cdf6ad88e448218bc01b314b6e2157242da48"
+  "soennekerRunnerRevision": "69dd78b793eb2eb838c6720adb545f80acf7a62f",
+  "soennekerUtilRevision": "8164bda7e0ee31323cd8eae278d0b24ff69a79a4"
 }
