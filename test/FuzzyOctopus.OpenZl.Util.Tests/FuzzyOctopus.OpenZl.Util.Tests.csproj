@@ -5,7 +5,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="TUnit" Version="1.90.4" />
+        <PackageReference Include="TUnit" Version="1.91.0" />
     </ItemGroup>
 
     <ItemGroup Condition="'$(UsePackedNuGet)' != 'true'">
